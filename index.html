@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>期货库存-价差信号扫描器 v3</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'PingFang SC','Noto Sans SC',sans-serif;background:#0d1117;color:#c9d1d9;padding:16px}
+.container{max-width:1500px;margin:0 auto}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px}
+.header h1{font-size:20px;background:linear-gradient(135deg,#f0883e,#da3633);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stats{display:flex;gap:10px}
+.stat{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:8px 14px;text-align:center;min-width:70px}
+.stat .n{font-size:22px;font-weight:700}
+.stat .l{font-size:11px;color:#8b949e}
+.stat.bull .n{color:#3fb950}
+.stat.bear .n{color:#f85149}
+.stat.watch .n{color:#8b949e}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px}
+.card h3{font-size:13px;color:#8b949e;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.ti{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:4px;font-size:13px}
+.ti .sym{font-weight:600;min-width:48px}
+.ti .sc{font-size:11px;padding:1px 6px;border-radius:3px}
+table{width:100%;border-collapse:collapse;background:#161b22;border-radius:8px;overflow:hidden;font-size:13px}
+th{background:#21262d;padding:8px 10px;text-align:left;font-size:11px;color:#8b949e;white-space:nowrap;position:sticky;top:0}
+td{padding:8px 10px;border-top:1px solid #21262d}
+tr:hover{background:#1c2333}
+tr.bull-row td{border-left:2px solid #3fb95080}
+tr.bear-row td{border-left:2px solid #f8514980}
+.num{text-align:right;font-family:'SF Mono','Menlo',monospace;font-size:12px}
+.green{color:#3fb950}
+.red{color:#f85149}
+.sig{display:inline-block;padding:1px 5px;border-radius:3px;font-size:10px;margin:1px;background:#21262d;color:#8b949e;white-space:nowrap}
+.ab{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap}
+.s-bull{background:#3fb95020;color:#3fb950;border:1px solid #3fb950}
+.w-bull{background:#3fb95010;color:#7ee787;border:1px solid #7ee78740}
+.s-bear{background:#f8514920;color:#f85149;border:1px solid #f85149}
+.w-bear{background:#f8514910;color:#ffa198;border:1px solid #ffa19840}
+.none{background:#8b949e10;color:#8b949e;border:1px solid #8b949e30}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:11px;color:#8b949e;line-height:1.8}
+.legend span{padding:2px 8px;background:#21262d;border-radius:3px}
+.footer{margin-top:16px;text-align:center;font-size:11px;color:#484f58;line-height:1.6}
+.time{font-size:11px;color:#484f58}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>📊 期货库存-价差信号扫描器 v3</h1>
+<div style="display:flex;gap:10px;align-items:center">
+<span class="time">📡 <span id="update-time">2026-05-15 17:31</span></span>
+<button onclick="refreshData()" style="background:#21262d;border:1px solid #30363d;color:#c9d1d9;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px">🔄 刷新</button>
+<span id="refresh-status" style="font-size:11px;color:#484f58"></span>
+</div>
+</div>
+<script>function refreshData(){location.reload()}</script>
+
+<div class="grid">
+<div class="card">
+<h3>🏆 TOP 做多</h3>
+<div class="ti"><span class="sym">JD</span><span>鸡蛋</span><span class="num green">+11</span><span class="sc s-bull">★ 强烈做多</span></div><div class="ti"><span class="sym">MA</span><span>甲醇</span><span class="num green">+6</span><span class="sc s-bull">★ 强烈做多</span></div><div class="ti"><span class="sym">EB</span><span>苯乙烯</span><span class="num green">+5</span><span class="sc s-bull">☆ 做多</span></div><div class="ti"><span class="sym">TA</span><span>PTA</span><span class="num green">+6</span><span class="sc s-bull">★ 强烈做多</span></div><div class="ti"><span class="sym">PP</span><span>聚丙烯</span><span class="num green">+7</span><span class="sc s-bull">★ 强烈做多</span></div><div class="ti"><span class="sym">L</span><span>聚乙烯</span><span class="num green">+4</span><span class="sc s-bull">☆ 做多</span></div>
+</div>
+<div class="card">
+<h3>⛔ TOP 做空</h3>
+<div class="ti"><span class="sym">SA</span><span>纯碱</span><span class="num red">-5</span><span class="sc s-bear">☆ 做空</span></div><div class="ti"><span class="sym">V</span><span>PVC</span><span class="num red">-4</span><span class="sc s-bear">☆ 做空</span></div><div class="ti"><span class="sym">FG</span><span>玻璃</span><span class="num red">-4</span><span class="sc s-bear">☆ 做空</span></div><div class="ti"><span class="sym">AO</span><span>氧化铝</span><span class="num red">-5</span><span class="sc s-bear">☆ 做空</span></div><div class="ti"><span class="sym">SH</span><span>烧碱</span><span class="num red">-6</span><span class="sc s-bear">★ 强烈做空</span></div><div class="ti"><span class="sym">HC</span><span>热卷</span><span class="num red">-4</span><span class="sc s-bear">☆ 做空</span></div>
+</div>
+</div>
+
+<div class="legend">
+<span>📦 期限结构判断库存：backwardation(近高远低)=低库存, contango(近低远高)=高库存</span>
+<span>🔥 库存天数：基于行业机构周度库存（隆众/Mysteel/SMM等）</span>
+<span>📊 满库比：当前库存天数/历史最大天数，比值越高库存越满</span>
+<span>💰 基差：真实现货价(生意社) - 期货价</span>
+<span>📈 现货涨幅：基于K线收盘价计算的1周/1月/3月变化率（用于替代现货趋势）</span>
+</div>
+
+<table>
+<thead><tr>
+<th>品种</th><th class="num">日期</th><th class="num">库存天数</th><th class="num">历史最大</th><th class="num">满库比</th><th class="num">期货价</th><th class="num">现货估</th><th class="num">基差</th><th class="num">基差%</th><th class="num">1周涨</th><th class="num">1月涨</th><th class="num">3月涨</th><th class="num">分位</th><th>期限结构</th><th>信号</th><th>操作</th>
+</tr></thead>
+<tbody>
+        <tr>
+            <td><strong>JD</strong><br><small>鸡蛋</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:red">1</td>
+            <td class="num">20</td>
+            <td class="num" style="color:#3fb950;font-weight:600">5%</td>
+            <td class="num">4317</td>
+            <td class="num">4200</td>
+            <td class="num" style="color:red">-117</td>
+            <td class="num" style="color:red">-2.7%</td>
+            <td class="num" style="color:#e67e22">+1.7%</td>
+            <td class="num" style="color:green">+33.2%</td>
+            <td class="num" style="color:green">+48.7%</td>
+            <td class="num">71%</td>
+            <td>📈 2609/2701 +364.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +9.3%</span> <span class="sig">📈 5日涨1.7%</span> <span class="sig">↗ 多头排列</span> <span class="sig">📦 极低库存</span> <span class="sig">🚀 长期涨势</span> </td>
+            <td><span class="ab s-bull">★ 强烈做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>MA</strong><br><small>甲醇</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">11</td>
+            <td class="num">35</td>
+            <td class="num" style="color:#8b949e;font-weight:600">31%</td>
+            <td class="num">2907</td>
+            <td class="num">2680</td>
+            <td class="num" style="color:red">-227</td>
+            <td class="num" style="color:red">-7.8%</td>
+            <td class="num" style="color:#e67e22">+1.8%</td>
+            <td class="num" style="color:green">+2.8%</td>
+            <td class="num" style="color:green">+29.6%</td>
+            <td class="num">92%</td>
+            <td>📈 2609/2701 +86.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +3.0%</span> <span class="sig">📈 5日涨1.8%</span> <span class="sig">🔥 高位</span> <span class="sig">💸 贴水-7.8%（但backwardation）</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bull">★ 强烈做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>AL</strong><br><small>沪铝</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">8</td>
+            <td class="num">25</td>
+            <td class="num" style="color:#8b949e;font-weight:600">32%</td>
+            <td class="num">24360</td>
+            <td class="num">24850</td>
+            <td class="num" style="color:#e67e22">+490</td>
+            <td class="num" style="color:#e67e22">+2.0%</td>
+            <td class="num" style="color:#8b949e">-0.3%</td>
+            <td class="num" style="color:red">-2.4%</td>
+            <td class="num" style="color:green">+4.5%</td>
+            <td class="num">99%</td>
+            <td>📈 2609/2701 -20.0</td>
+            <td style="max-width:200px"><span class="sig">📦 contango -0.1%</span> <span class="sig">🔥 高位</span> <span class="sig">↘ 空头排列</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab w-bear">↘ 偏空</span></td>
+        </tr>
+        <tr>
+            <td><strong>EB</strong><br><small>苯乙烯</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">10</td>
+            <td class="num">30</td>
+            <td class="num" style="color:#8b949e;font-weight:600">33%</td>
+            <td class="num">9231</td>
+            <td class="num">9080</td>
+            <td class="num" style="color:#e67e22">-151</td>
+            <td class="num" style="color:#e67e22">-1.6%</td>
+            <td class="num" style="color:#e67e22">+1.9%</td>
+            <td class="num" style="color:red">-6.6%</td>
+            <td class="num" style="color:green">+21.1%</td>
+            <td class="num">82%</td>
+            <td>📈 2609/2701 +361.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +4.0%</span> <span class="sig">📈 5日涨1.9%</span> <span class="sig">↘ 空头排列</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bull">☆ 做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>UR</strong><br><small>尿素</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">12</td>
+            <td class="num">35</td>
+            <td class="num" style="color:#8b949e;font-weight:600">34%</td>
+            <td class="num">1853</td>
+            <td class="num">1880</td>
+            <td class="num" style="color:#e67e22">+27</td>
+            <td class="num" style="color:#e67e22">+1.5%</td>
+            <td class="num" style="color:red">-3.6%</td>
+            <td class="num" style="color:#e67e22">+1.4%</td>
+            <td class="num" style="color:green">+4.3%</td>
+            <td class="num">44%</td>
+            <td>📈 2609/2701 -12.0</td>
+            <td style="max-width:200px"><span class="sig">📦 contango -0.7%</span> <span class="sig">📉 5日跌3.6%</span> <span class="sig">↘ 空头排列</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab w-bear">↘ 偏空</span></td>
+        </tr>
+        <tr>
+            <td><strong>TA</strong><br><small>PTA</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">14</td>
+            <td class="num">40</td>
+            <td class="num" style="color:#8b949e;font-weight:600">35%</td>
+            <td class="num">6394</td>
+            <td class="num">5980</td>
+            <td class="num" style="color:red">-414</td>
+            <td class="num" style="color:red">-6.5%</td>
+            <td class="num" style="color:#e67e22">+0.9%</td>
+            <td class="num" style="color:green">+2.3%</td>
+            <td class="num" style="color:green">+23.8%</td>
+            <td class="num">59%</td>
+            <td>📈 2609/2701 +276.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +4.3%</span> <span class="sig">💸 贴水-6.5%（但backwardation）</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bull">★ 强烈做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>SA</strong><br><small>纯碱</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">16</td>
+            <td class="num">45</td>
+            <td class="num" style="color:#8b949e;font-weight:600">36%</td>
+            <td class="num">1190</td>
+            <td class="num">1450</td>
+            <td class="num" style="color:green">+260</td>
+            <td class="num" style="color:green">+21.8%</td>
+            <td class="num" style="color:red">-3.1%</td>
+            <td class="num" style="color:red">-2.5%</td>
+            <td class="num" style="color:#8b949e">+0.0%</td>
+            <td class="num">4%</td>
+            <td>📈 2609/2701 -57.0</td>
+            <td style="max-width:200px"><span class="sig">📦 高库存 contango 2609<2701 -4.8%</span> <span class="sig">📉 5日跌3.1%</span> <span class="sig">🧊 低位</span> <span class="sig">↘ 空头排列</span> <span class="sig">💰 升水21.8%（但contango）</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bear">☆ 做空</span></td>
+        </tr>
+        <tr>
+            <td><strong>PP</strong><br><small>聚丙烯</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">9</td>
+            <td class="num">25</td>
+            <td class="num" style="color:#8b949e;font-weight:600">36%</td>
+            <td class="num">8749</td>
+            <td class="num">8720</td>
+            <td class="num" style="color:#8b949e">-29</td>
+            <td class="num" style="color:#8b949e">-0.3%</td>
+            <td class="num" style="color:green">+2.2%</td>
+            <td class="num" style="color:green">+4.5%</td>
+            <td class="num" style="color:green">+30.8%</td>
+            <td class="num">76%</td>
+            <td>📈 2609/2701 +589.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +6.7%</span> <span class="sig">📈 5日涨2.2%</span> <span class="sig">↗ 多头排列</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bull">★ 强烈做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>L</strong><br><small>聚乙烯</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">9</td>
+            <td class="num">25</td>
+            <td class="num" style="color:#8b949e;font-weight:600">36%</td>
+            <td class="num">8034</td>
+            <td class="num">8200</td>
+            <td class="num" style="color:green">+166</td>
+            <td class="num" style="color:green">+2.1%</td>
+            <td class="num" style="color:#8b949e">-0.3%</td>
+            <td class="num" style="color:#8b949e">-0.4%</td>
+            <td class="num" style="color:green">+17.9%</td>
+            <td class="num">23%</td>
+            <td>📈 2609/2701 +251.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +3.1%</span> <span class="sig">📉 偏低</span> <span class="sig">↘ 空头排列</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bull">☆ 做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>SC</strong><br><small>原油</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">15</td>
+            <td class="num">40</td>
+            <td class="num" style="color:#8b949e;font-weight:600">38%</td>
+            <td class="num">657</td>
+            <td class="num">610</td>
+            <td class="num" style="color:red">-47</td>
+            <td class="num" style="color:red">-7.1%</td>
+            <td class="num" style="color:green">+5.2%</td>
+            <td class="num" style="color:#e67e22">+0.9%</td>
+            <td class="num" style="color:green">+39.8%</td>
+            <td class="num">89%</td>
+            <td>📈 2609/2701 +22.8</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +3.5%</span> <span class="sig">📈 5日涨5.2%</span> <span class="sig">🔥 高位</span> <span class="sig">↗ 多头排列</span> <span class="sig">💸 贴水-7.1%（但backwardation）</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bull">★ 强烈做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>FU</strong><br><small>燃料油</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">15</td>
+            <td class="num">40</td>
+            <td class="num" style="color:#8b949e;font-weight:600">38%</td>
+            <td class="num">4147</td>
+            <td class="num">3300</td>
+            <td class="num" style="color:red">-847</td>
+            <td class="num" style="color:red">-20.4%</td>
+            <td class="num" style="color:red">-3.0%</td>
+            <td class="num" style="color:#e67e22">+1.2%</td>
+            <td class="num" style="color:green">+46.5%</td>
+            <td class="num">75%</td>
+            <td>📈 2609/2701 +448.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +10.8%</span> <span class="sig">📉 5日跌3.0%</span> <span class="sig">💸 贴水-20.4%（但backwardation）</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bull">☆ 做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>V</strong><br><small>PVC</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">14</td>
+            <td class="num">35</td>
+            <td class="num" style="color:#8b949e;font-weight:600">40%</td>
+            <td class="num">5027</td>
+            <td class="num">5280</td>
+            <td class="num" style="color:green">+253</td>
+            <td class="num" style="color:green">+5.0%</td>
+            <td class="num" style="color:red">-2.3%</td>
+            <td class="num" style="color:#8b949e">-0.2%</td>
+            <td class="num" style="color:#e67e22">+0.9%</td>
+            <td class="num">8%</td>
+            <td>📈 2609/2701 -121.0</td>
+            <td style="max-width:200px"><span class="sig">📦 高库存 contango 2609<2701 -2.4%</span> <span class="sig">📉 5日跌2.3%</span> <span class="sig">🧊 低位</span> <span class="sig">↘ 空头排列</span> <span class="sig">💰 升水5.0%（但contango）</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bear">☆ 做空</span></td>
+        </tr>
+        <tr>
+            <td><strong>FG</strong><br><small>玻璃</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">20</td>
+            <td class="num">50</td>
+            <td class="num" style="color:#8b949e;font-weight:600">40%</td>
+            <td class="num">1037</td>
+            <td class="num">1180</td>
+            <td class="num" style="color:green">+143</td>
+            <td class="num" style="color:green">+13.8%</td>
+            <td class="num" style="color:#e67e22">-1.7%</td>
+            <td class="num" style="color:green">+7.7%</td>
+            <td class="num" style="color:red">-3.3%</td>
+            <td class="num">16%</td>
+            <td>📈 2609/2701 -97.0</td>
+            <td style="max-width:200px"><span class="sig">📦 高库存 contango 2609<2701 -9.3%</span> <span class="sig">📉 5日跌1.7%</span> <span class="sig">📉 偏低</span> <span class="sig">↘ 空头排列</span> <span class="sig">💰 升水13.8%（但contango）</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bear">☆ 做空</span></td>
+        </tr>
+        <tr>
+            <td><strong>CU</strong><br><small>沪铜</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">12</td>
+            <td class="num">30</td>
+            <td class="num" style="color:#8b949e;font-weight:600">40%</td>
+            <td class="num">104710</td>
+            <td class="num">108200</td>
+            <td class="num" style="color:green">+3490</td>
+            <td class="num" style="color:green">+3.3%</td>
+            <td class="num" style="color:#8b949e">+0.1%</td>
+            <td class="num" style="color:green">+3.5%</td>
+            <td class="num" style="color:green">+4.6%</td>
+            <td class="num">100%</td>
+            <td>📈 2609/2701 +250.0</td>
+            <td style="max-width:200px"><span class="sig">📦 backwardation +0.2%</span> <span class="sig">🔥 高位</span> <span class="sig">↗ 多头排列</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bull">☆ 做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>AO</strong><br><small>氧化铝</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#e67e22">12</td>
+            <td class="num">30</td>
+            <td class="num" style="color:#8b949e;font-weight:600">40%</td>
+            <td class="num">2727</td>
+            <td class="num">2980</td>
+            <td class="num" style="color:green">+253</td>
+            <td class="num" style="color:green">+9.3%</td>
+            <td class="num" style="color:red">-3.5%</td>
+            <td class="num" style="color:green">+3.3%</td>
+            <td class="num" style="color:red">-3.4%</td>
+            <td class="num">5%</td>
+            <td>📈 2609/2701 -134.0</td>
+            <td style="max-width:200px"><span class="sig">📦 高库存 contango 2609<2701 -4.9%</span> <span class="sig">📉 5日跌3.5%</span> <span class="sig">🧊 低位</span> <span class="sig">↘ 空头排列</span> <span class="sig">💰 升水9.3%（但contango）</span> <span class="sig">📦 库存偏低(30-40%)</span> </td>
+            <td><span class="ab s-bear">☆ 做空</span></td>
+        </tr>
+        <tr>
+            <td><strong>SH</strong><br><small>烧碱</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">17</td>
+            <td class="num">40</td>
+            <td class="num" style="color:#8b949e;font-weight:600">42%</td>
+            <td class="num">2016</td>
+            <td class="num">2180</td>
+            <td class="num" style="color:green">+164</td>
+            <td class="num" style="color:green">+8.1%</td>
+            <td class="num" style="color:red">-3.5%</td>
+            <td class="num" style="color:red">-4.3%</td>
+            <td class="num" style="color:green">+8.3%</td>
+            <td class="num">3%</td>
+            <td>📈 2609/2701 -125.0</td>
+            <td style="max-width:200px"><span class="sig">📦 高库存 contango 2609<2701 -5.6%</span> <span class="sig">📉 5日跌3.5%</span> <span class="sig">🧊 低位</span> <span class="sig">↘ 空头排列</span> <span class="sig">💰 升水8.1%（但contango）</span> <span class="sig">📦 库存偏低(40-50%)</span> </td>
+            <td><span class="ab s-bear">★ 强烈做空</span></td>
+        </tr>
+        <tr>
+            <td><strong>RB</strong><br><small>螺纹钢</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">25</td>
+            <td class="num">60</td>
+            <td class="num" style="color:#8b949e;font-weight:600">42%</td>
+            <td class="num">3232</td>
+            <td class="num">3450</td>
+            <td class="num" style="color:green">+218</td>
+            <td class="num" style="color:green">+6.7%</td>
+            <td class="num" style="color:#e67e22">-0.9%</td>
+            <td class="num" style="color:green">+4.5%</td>
+            <td class="num" style="color:green">+5.0%</td>
+            <td class="num">25%</td>
+            <td>📈 2610/2701 -39.0</td>
+            <td style="max-width:200px"><span class="sig">📦 contango -1.2%</span> <span class="sig">📉 偏低</span> <span class="sig">↗ 多头排列</span> <span class="sig">💰 升水6.7%（但contango）</span> <span class="sig">📦 库存偏低(40-50%)</span> </td>
+            <td><span class="ab none">— 观望</span></td>
+        </tr>
+        <tr>
+            <td><strong>SM</strong><br><small>锰硅</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">24</td>
+            <td class="num">55</td>
+            <td class="num" style="color:#8b949e;font-weight:600">44%</td>
+            <td class="num">5842</td>
+            <td class="num">7150</td>
+            <td class="num" style="color:green">+1308</td>
+            <td class="num" style="color:green">+22.4%</td>
+            <td class="num" style="color:red">-2.8%</td>
+            <td class="num" style="color:red">-5.0%</td>
+            <td class="num" style="color:#8b949e">-0.2%</td>
+            <td class="num">17%</td>
+            <td>📈 2609/2701 -94.0</td>
+            <td style="max-width:200px"><span class="sig">📦 contango -1.6%</span> <span class="sig">📉 5日跌2.8%</span> <span class="sig">📉 偏低</span> <span class="sig">↘ 空头排列</span> <span class="sig">💰 升水22.4%（但contango）</span> <span class="sig">📦 库存偏低(40-50%)</span> </td>
+            <td><span class="ab s-bear">☆ 做空</span></td>
+        </tr>
+        <tr>
+            <td><strong>SR</strong><br><small>白糖</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">36</td>
+            <td class="num">80</td>
+            <td class="num" style="color:#8b949e;font-weight:600">45%</td>
+            <td class="num">5437</td>
+            <td class="num">6450</td>
+            <td class="num" style="color:green">+1013</td>
+            <td class="num" style="color:green">+18.6%</td>
+            <td class="num" style="color:#8b949e">-0.1%</td>
+            <td class="num" style="color:green">+2.8%</td>
+            <td class="num" style="color:green">+4.0%</td>
+            <td class="num">49%</td>
+            <td>📈 2609/2701 -166.0</td>
+            <td style="max-width:200px"><span class="sig">📦 高库存 contango 2609<2701 -3.0%</span> <span class="sig">↗ 多头排列</span> <span class="sig">💰 升水18.6%（但contango）</span> <span class="sig">📦 库存偏低(40-50%)</span> </td>
+            <td><span class="ab w-bear">↘ 偏空</span></td>
+        </tr>
+        <tr>
+            <td><strong>SF</strong><br><small>硅铁</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">30</td>
+            <td class="num">60</td>
+            <td class="num" style="color:#8b949e;font-weight:600">50%</td>
+            <td class="num">5732</td>
+            <td class="num">6480</td>
+            <td class="num" style="color:green">+748</td>
+            <td class="num" style="color:green">+13.0%</td>
+            <td class="num" style="color:#e67e22">-0.6%</td>
+            <td class="num" style="color:#8b949e">+0.3%</td>
+            <td class="num" style="color:#e67e22">+1.9%</td>
+            <td class="num">34%</td>
+            <td>📈 2609/2701 -80.0</td>
+            <td style="max-width:200px"><span class="sig">📦 contango -1.4%</span> <span class="sig">↘ 空头排列</span> <span class="sig">💰 升水13.0%（但contango）</span> <span class="sig">📦 库存偏低(40-50%)</span> </td>
+            <td><span class="ab w-bear">↘ 偏空</span></td>
+        </tr>
+        <tr>
+            <td><strong>EG</strong><br><small>乙二醇</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">27</td>
+            <td class="num">50</td>
+            <td class="num" style="color:#8b949e;font-weight:600">54%</td>
+            <td class="num">4758</td>
+            <td class="num">4650</td>
+            <td class="num" style="color:red">-108</td>
+            <td class="num" style="color:red">-2.3%</td>
+            <td class="num" style="color:#8b949e">-0.1%</td>
+            <td class="num" style="color:red">-3.4%</td>
+            <td class="num" style="color:green">+27.1%</td>
+            <td class="num">73%</td>
+            <td>📈 2609/2701 +145.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +3.0%</span> <span class="sig">📦 库存偏高(50-60%)</span> </td>
+            <td><span class="ab w-bull">↗ 偏多</span></td>
+        </tr>
+        <tr>
+            <td><strong>BU</strong><br><small>沥青</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">43</td>
+            <td class="num">70</td>
+            <td class="num" style="color:#e67e22;font-weight:600">61%</td>
+            <td class="num">4448</td>
+            <td class="num">3700</td>
+            <td class="num" style="color:red">-748</td>
+            <td class="num" style="color:red">-16.8%</td>
+            <td class="num" style="color:green">+3.6%</td>
+            <td class="num" style="color:green">+10.0%</td>
+            <td class="num" style="color:green">+30.8%</td>
+            <td class="num">99%</td>
+            <td>📈 2609/2701 +433.0</td>
+            <td style="max-width:200px"><span class="sig">📦 低库存 backwardation 2609>2701 +10.1%</span> <span class="sig">📈 5日涨3.6%</span> <span class="sig">🔥 高位</span> <span class="sig">↗ 多头排列</span> <span class="sig">💸 贴水-16.8%（但backwardation）</span> <span class="sig">📦 库存偏高(60-100%)</span> </td>
+            <td><span class="ab s-bull">☆ 做多</span></td>
+        </tr>
+        <tr>
+            <td><strong>HC</strong><br><small>热卷</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">35</td>
+            <td class="num">55</td>
+            <td class="num" style="color:#e67e22;font-weight:600">64%</td>
+            <td class="num">3446</td>
+            <td class="num">3620</td>
+            <td class="num" style="color:green">+174</td>
+            <td class="num" style="color:green">+5.0%</td>
+            <td class="num" style="color:#e67e22">-0.8%</td>
+            <td class="num" style="color:green">+5.1%</td>
+            <td class="num" style="color:green">+6.0%</td>
+            <td class="num">41%</td>
+            <td>📈 2610/2701 -12.0</td>
+            <td style="max-width:200px"><span class="sig">📦 contango -0.3%</span> <span class="sig">↗ 多头排列</span> <span class="sig">💰 升水5.0%（但contango）</span> <span class="sig">📦 库存偏高(60-100%)</span> <span class="sig">🚀 长期涨势</span> </td>
+            <td><span class="ab s-bear">☆ 做空</span></td>
+        </tr>
+        <tr>
+            <td><strong>CF</strong><br><small>棉花</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#3498db">116</td>
+            <td class="num">180</td>
+            <td class="num" style="color:#e67e22;font-weight:600">64%</td>
+            <td class="num">16085</td>
+            <td class="num">15850</td>
+            <td class="num" style="color:#e67e22">-235</td>
+            <td class="num" style="color:#e67e22">-1.5%</td>
+            <td class="num" style="color:#e67e22">-1.4%</td>
+            <td class="num" style="color:green">+3.6%</td>
+            <td class="num" style="color:green">+10.3%</td>
+            <td class="num">70%</td>
+            <td>📈 2609/2701 -455.0</td>
+            <td style="max-width:200px"><span class="sig">📦 高库存 contango 2609<2701 -2.8%</span> <span class="sig">📉 5日跌1.4%</span> <span class="sig">📦 库存偏高(60-100%)</span> </td>
+            <td><span class="ab s-bear">★ 强烈做空</span></td>
+        </tr>
+        <tr>
+            <td><strong>LH</strong><br><small>生猪</small></td>
+            <td class="num">2026-05-15</td>
+            <td class="num" style="color:#8b949e">40</td>
+            <td class="num">25</td>
+            <td class="num" style="color:red;font-weight:600">160%</td>
+            <td class="num">10790</td>
+            <td class="num">14500</td>
+            <td class="num" style="color:green">+3710</td>
+            <td class="num" style="color:green">+34.4%</td>
+            <td class="num" style="color:red">-3.8%</td>
+            <td class="num" style="color:green">+17.5%</td>
+            <td class="num" style="color:red">-7.2%</td>
+            <td class="num">2%</td>
+            <td>📈 2607/2609 -1450.0</td>
+            <td style="max-width:200px"><span class="sig">📦 高库存 contango 2607<2609 -13.4%</span> <span class="sig">📉 5日跌3.8%</span> <span class="sig">🧊 低位</span> <span class="sig">💰 升水34.4%（但contango）</span> <span class="sig">📦 库存极高(160%)</span> </td>
+            <td><span class="ab s-bear">★ 强烈做空</span></td>
+        </tr></tbody>
+</table>
+
+<div class="footer">
+数据：新浪财经 | 信号仅供研究参考，不构成投资建议
+</div>
+</div>
+</body>
+</html><script>function refreshData(){location.reload()}</script>
